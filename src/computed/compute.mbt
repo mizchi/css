@@ -446,8 +446,16 @@ fn StyleBuilder::new() -> StyleBuilder {
 }
 
 ///|
-/// Create a StyleBuilder from an existing Style
+let medium_border_widths : @types.Rect[@types.Dimension] = @types.Rect::all(
+  @types.Length(3.0),
+)
+
+///|
+/// Create a StyleBuilder from an existing Style.
 fn StyleBuilder::from_style(style : @style.Style) -> StyleBuilder {
+  let suppressed = style.suppressed_border_widths.unwrap_or(
+    medium_border_widths,
+  )
   {
     display: style.display,
     position: style.position,
@@ -474,18 +482,25 @@ fn StyleBuilder::from_style(style : @style.Style) -> StyleBuilder {
     padding_right: style.padding.right,
     padding_bottom: style.padding.bottom,
     padding_left: style.padding.left,
-    border_top: declared_border_width(style.border.top, style.border_style.top),
+    border_top: declared_border_width(
+      style.border.top,
+      style.border_style.top,
+      suppressed.top,
+    ),
     border_right: declared_border_width(
       style.border.right,
       style.border_style.right,
+      suppressed.right,
     ),
     border_bottom: declared_border_width(
       style.border.bottom,
       style.border_style.bottom,
+      suppressed.bottom,
     ),
     border_left: declared_border_width(
       style.border.left,
       style.border_style.left,
+      suppressed.left,
     ),
     border_style_top: style.border_style.top,
     border_style_right: style.border_style.right,
@@ -651,6 +666,7 @@ fn StyleBuilder::build(self : StyleBuilder) -> @style.Style {
     },
     // The computed border width is 0 where the style that won the cascade is none or
     // hidden (CSS Backgrounds 3 §3.3); the builder keeps the declared width until then.
+    suppressed_border_widths: self.suppressed_border_widths(),
     border: {
       top: computed_border_width(self.border_top, self.border_style_top),
       right: computed_border_width(self.border_right, self.border_style_right),
@@ -2921,16 +2937,38 @@ fn set_border_side_width(
 }
 
 ///|
-/// The width a builder restarted from a computed style holds for one side. Where
-/// the style is none or hidden the computed width is 0 whatever was declared, so
-/// the declared width is gone; the initial `medium` is taken, which is right
-/// unless a width was declared (a later style then shows medium, not that width).
+fn StyleBuilder::suppressed_border_widths(
+  self : StyleBuilder,
+) -> @types.Rect[@types.Dimension]? {
+  fn needs_storage(
+    width : @types.Dimension,
+    style : @style.BorderStyle,
+  ) -> Bool {
+    width != @types.Length(3.0) && is_none_border_style_enum(style)
+  }
+  if needs_storage(self.border_top, self.border_style_top) ||
+    needs_storage(self.border_right, self.border_style_right) ||
+    needs_storage(self.border_bottom, self.border_style_bottom) ||
+    needs_storage(self.border_left, self.border_style_left) {
+    Some({
+      top: self.border_top,
+      right: self.border_right,
+      bottom: self.border_bottom,
+      left: self.border_left,
+    })
+  } else {
+    None
+  }
+}
+
+///|
 fn declared_border_width(
   computed : @types.Dimension,
   style : @style.BorderStyle,
+  suppressed : @types.Dimension,
 ) -> @types.Dimension {
   if is_none_border_style_enum(style) {
-    @types.Length(3.0)
+    suppressed
   } else {
     computed
   }

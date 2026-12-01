@@ -1191,6 +1191,8 @@ pub(all) struct Style {
   mut margin : @types.Rect[@types.Dimension]
   mut padding : @types.Rect[@types.Dimension]
   mut border : @types.Rect[@types.Dimension]
+  /// Widths retained for later declarations when none or hidden computes to zero.
+  suppressed_border_widths : @types.Rect[@types.Dimension]?
   mut border_style : @types.Rect[BorderStyle]
   mut border_color : @types.Rect[@types.Color]
   mut margin_trim : MarginTrim
@@ -1468,6 +1470,7 @@ pub fn Style::default() -> Style {
       top: @types.Length(0.0),
       bottom: @types.Length(0.0),
     },
+    suppressed_border_widths: None,
     border: {
       left: @types.Length(0.0),
       right: @types.Length(0.0),

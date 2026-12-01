@@ -288,6 +288,29 @@ test "a border style applied directly to a computed style starts from medium" {
 }
 
 ///|
+test "direct declarations retain specified widths while borders are suppressed" {
+  let ctx = @computed.ComputeContext::new()
+  let mut style = @computed.compute_inline("border-width: 50px 0 8px 1px", ctx)
+  assert_eq(style.border.top.to_string(), "Length(0)")
+  for
+    (prop, value) in [
+      ("color", "red"),
+      ("border-style", "solid"),
+      ("border-top-style", "hidden"),
+    ] {
+    style = @computed.apply_property_direct(style, prop, value, ctx)
+  }
+  assert_eq(style.border.top.to_string(), "Length(0)")
+  style = @computed.apply_property_direct(
+    style, "border-top-style", "solid", ctx,
+  )
+  assert_eq(style.border.top.to_string(), "Length(50)")
+  assert_eq(style.border.right.to_string(), "Length(0)")
+  assert_eq(style.border.bottom.to_string(), "Length(8)")
+  assert_eq(style.border.left.to_string(), "Length(1)")
+}
+
+///|
 test "a logical border color with a spaced function sets both sides" {
   let style = styles_for(".a { border-inline-color: rgb(255 0 0) }", 2)[1]
   let red = styles_for(

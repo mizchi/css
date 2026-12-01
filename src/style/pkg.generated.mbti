@@ -275,6 +275,7 @@ pub(all) struct Style {
   mut margin : @values.Rect[@values.Dimension]
   mut padding : @values.Rect[@values.Dimension]
   mut border : @values.Rect[@values.Dimension]
+  suppressed_border_widths : @values.Rect[@values.Dimension]?
   mut border_style : @values.Rect[BorderStyle]
   mut border_color : @values.Rect[@values.Color]
   mut margin_trim : MarginTrim
